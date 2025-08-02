@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Туристичний Гід</title>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; padding: 20px; max-width: 700px; margin: auto; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        input[type="submit"] { padding: 10px 15px; border: none; background-color: #007bff; color: white; border-radius: 5px; cursor: pointer; }
+        input[type="submit"]:hover { background-color: #0056b3; }
+        #result { border: 1px solid #eee; padding: 15px; border-radius: 5px; background-color: #f9f9f9; white-space: pre-wrap; }
+        .loading { color: #555; font-style: italic; }
+        .error { color: #d93025; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<h1>🌍 Туристичний Гід на базі Gemini</h1>
+<p>Введіть назву міста, щоб отримати пораду щодо дозвілля на основі поточної погоди.</p>
+
+<form id="tour-guide-form">
+    <label for="input-city" class="visually-hidden">Назва міста</label>
+    <input name="city" id="input-city" placeholder="Наприклад, Київ" required>
+    <input type="submit" value="Отримати пораду">
+</form>
+
+<div id="result">
+    </div>
+
+<script>
+    // Отримуємо доступ до форми та блоку для результатів
+    const form = document.getElementById('tour-guide-form');
+    const resultDiv = document.getElementById('result');
+    const cityInput = document.getElementById('input-city');
+
+    // Додаємо обробник події "submit" для форми
+    form.addEventListener('submit', async function(event) {
+        // Запобігаємо стандартній поведінці форми (перезавантаженню сторінки)
+        event.preventDefault();
+
+        // Отримуємо назву міста з поля вводу
+        const city = cityInput.value.trim();
+        if (!city) {
+            resultDiv.innerHTML = '<p class="error">Будь ласка, введіть назву міста.</p>';
+            return;
+        }
+
+        // Показуємо повідомлення про завантаження
+        resultDiv.innerHTML = '<p class="loading">Зачекайте, агент Gemini думає... 🤖</p>';
+
+        try {
+            // Робимо асинхронний POST-запит до нашого API
+            const response = await fetch('http://127.0.0.1:8000/tour-guide', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                // Надсилаємо дані у форматі JSON
+                body: JSON.stringify({ city: city }),
+            });
+
+            // Перевіряємо, чи успішний запит
+            if (!response.ok) {
+                throw new Error(`Помилка сервера: ${response.status} ${response.statusText}`);
+            }
+
+            // Парсимо JSON-відповідь
+            const data = await response.json();
+
+            // Виводимо отриману пораду в блок result
+            // Використовуємо replace для кращого форматування тексту
+            resultDiv.innerText = data.advice;
+
+        } catch (error) {
+            // Обробляємо можливі помилки (наприклад, сервер не доступний)
+            console.error('Помилка AJAX запиту:', error);
+            resultDiv.innerHTML = `<p class="error">Не вдалося отримати відповідь. Переконайтесь, що сервер запущено, та спробуйте ще раз.</p>`;
+        }
+    });
+</script>
+
+</body>
+</html>
